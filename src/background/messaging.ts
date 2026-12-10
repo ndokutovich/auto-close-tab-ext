@@ -75,8 +75,8 @@ const MAX_FAVICON_BYTES = 1024 * 1024; // 1 MB
  *
  * Security-relevant choices, all because the URL is page-controlled and this
  * context holds <all_urls>:
- *   - redirects are followed but the FINAL url is re-validated, so a public URL
- *     cannot bounce the fetch onto a private address (SSRF).
+ *   - redirects are rejected outright (redirect: 'error'), so a public URL cannot
+ *     bounce the fetch onto a private address (SSRF).
  *   - credentials are omitted, so the request carries no cookies.
  *   - the body is read through a reader with a hard byte cap, so a response
  *     with no/By-lying Content-Length cannot buffer unbounded memory.

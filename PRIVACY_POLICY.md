@@ -1,6 +1,6 @@
 # Privacy Policy — Aging Tabs
 
-**Last updated:** April 10, 2026
+**Last updated:** December 10, 2026
 
 ## Overview
 
@@ -22,9 +22,9 @@ so it can be dimmed. It happens when an aging tab's icon cannot be read back
 from the page — most often because the icon is hosted on a different origin
 (a CDN) with no CORS headers, or because the page declares no icon and the
 extension falls back to the conventional `/favicon.ico` on the page's own
-origin. The request is for the favicon's own URL; it follows redirects but
-re-checks that the final address is a public web address (it will not reach
-private or internal hosts), sends no cookies, and carries no data of ours. The
+origin. The request is for the favicon's own URL; redirects are refused outright,
+so no second request is ever issued and private or internal hosts cannot be
+reached through one. It sends no cookies and carries no data of ours. The
 result is used only to redraw the icon in that tab and is never stored or
 transmitted anywhere. Turning off "Favicon dimming" stops these requests
 entirely.
