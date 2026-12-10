@@ -10,6 +10,7 @@ import {
   capGraveyard,
   expireGraveyardEntries,
   shiftTabTimes,
+  parseIntInput,
   type TabProps,
 } from '../shared/pure';
 
@@ -387,5 +388,26 @@ describe('shiftTabTimes', () => {
 
     const elapsedAfter = nowAfter - tabs[1];
     expect(elapsedAfter).toBe(15_000); // same as before the pause
+  });
+});
+
+describe('parseIntInput', () => {
+  it('treats an empty field as the fallback, not zero', () => {
+    expect(parseIntInput('', 3)).toBe(3);
+    expect(parseIntInput('   ', 200)).toBe(200);
+  });
+
+  it('treats a non-numeric field as the fallback', () => {
+    expect(parseIntInput('many', 3)).toBe(3);
+    expect(parseIntInput('1,5', 30)).toBe(30);
+  });
+
+  it('keeps an explicit zero', () => {
+    expect(parseIntInput('0', 3)).toBe(0);
+  });
+
+  it('parses a padded or negative number as written', () => {
+    expect(parseIntInput(' 7 ', 3)).toBe(7);
+    expect(parseIntInput('-2', 3)).toBe(-2);
   });
 });

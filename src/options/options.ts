@@ -2,6 +2,7 @@ import browser from 'webextension-polyfill';
 import type { Settings, GraveyardEntry } from '../shared/types';
 import { createEntryElement } from '../shared/graveyard-ui';
 import { msg, applyI18n } from '../shared/i18n';
+import { parseIntInput } from '../shared/pure';
 
 applyI18n();
 
@@ -84,7 +85,7 @@ function customStagesSupported(timeoutMinutes: number): boolean {
 }
 
 function refreshCustomStageAvailability(): void {
-  const timeout = Number(timeoutInput.value) || 30;
+  const timeout = parseIntInput(timeoutInput.value, 30);
   const supported = customStagesSupported(timeout);
   customStagesToggle.disabled = !supported;
   if (!supported) {
@@ -120,7 +121,7 @@ function stageInputsValid(): boolean {
   // Compare against the timeout as it will actually be stored — clamped to the
   // 30-day maximum — so a huge typed timeout can't wave through a stage mark
   // that the backend then rejects as unreachable.
-  const timeout = Math.min(43200, Number(timeoutInput.value) || 30);
+  const timeout = Math.min(43200, parseIntInput(timeoutInput.value, 30));
   return values.every((v, i) =>
     Number.isFinite(v) && v > 0 && v < timeout && (i === 0 || v > values[i - 1]),
   );
@@ -129,7 +130,7 @@ function stageInputsValid(): boolean {
 customStagesToggle.addEventListener('change', () => {
   stageField.hidden = !customStagesToggle.checked;
   if (customStagesToggle.checked) {
-    const timeout = Number(timeoutInput.value) || 30;
+    const timeout = parseIntInput(timeoutInput.value, 30);
     evenStages(timeout).forEach((v, i) => { stageInputs[i].value = String(v); });
   }
   stageErrorEl.hidden = true;
@@ -163,8 +164,8 @@ async function saveSettings(): Promise<void> {
 
   // Bounds enforced in saveSettings — don't duplicate here
   const settings: Partial<Settings> = {
-    timeoutMinutes: Number(timeoutInput.value) || 30,
-    minTabCount: Number(minTabsInput.value) ?? 3,
+    timeoutMinutes: parseIntInput(timeoutInput.value, 30),
+    minTabCount: parseIntInput(minTabsInput.value, 3),
     countTabsPerWindow: countPerWindowToggle.checked,
     expireAction: expireActionSelect.value as 'close' | 'discard',
     closeEmptyTabs: closeEmptyToggle.checked,
@@ -176,8 +177,8 @@ async function saveSettings(): Promise<void> {
     titleBlink: titleBlinkToggle.checked,
     stageThresholdMinutes: readStageInputs(),
     whitelistedDomains: domains,
-    graveyardMaxSize: Number(graveyardSizeInput.value) ?? 200,
-    graveyardRetentionDays: Number(graveyardRetentionSelect.value) || 0,
+    graveyardMaxSize: parseIntInput(graveyardSizeInput.value, 200),
+    graveyardRetentionDays: parseIntInput(graveyardRetentionSelect.value, 0),
     historySyncEnabled: historySyncToggle.checked,
   };
 

@@ -241,3 +241,15 @@ export function shiftTabTimes(
   }
   return tabTimes;
 }
+
+/**
+ * Parse a numeric settings field. An empty or non-numeric field falls back
+ * instead of becoming 0: `Number('')` is 0, and 0 is meaningful for the tab
+ * floor and the graveyard cap, so a cleared field would silently switch them off.
+ */
+export function parseIntInput(raw: string, fallback: number): number {
+  const trimmed = raw.trim();
+  if (trimmed === '') return fallback;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
