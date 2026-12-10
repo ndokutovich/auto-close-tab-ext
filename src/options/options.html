@@ -92,7 +92,7 @@
           <input type="number" id="stage3" min="1" max="43200" step="1" aria-label="Stage 3">
           <input type="number" id="stage4" min="1" max="43200" step="1" aria-label="Stage 4">
         </div>
-        <p class="hint" id="stage-error" data-i18n="hintStageOrder">Each value must be larger than the one before it</p>
+        <p class="hint" id="stage-error" role="alert" data-i18n="hintStageOrder">Each value must be larger than the one before it</p>
       </div>
     </section>
 
@@ -114,17 +114,17 @@
 
       <div id="graveyard-section">
         <div class="graveyard-header">
-          <span id="graveyard-count">0 tabs in graveyard</span>
+          <span id="graveyard-count" role="status" aria-live="polite" aria-atomic="true">0 tabs in graveyard</span>
           <div class="graveyard-actions">
             <button id="btn-export" class="btn-secondary" data-i18n="btnExport">Export</button>
             <label class="btn-secondary btn-file">
               <span data-i18n="btnImport">Import</span>
-              <input type="file" id="btn-import" accept=".json" hidden>
+              <input type="file" id="btn-import" class="sr-only" accept=".json">
             </label>
             <button id="btn-clear" class="btn-danger" data-i18n="clearAll">Clear all</button>
           </div>
         </div>
-        <div id="graveyard-list" class="graveyard-list"></div>
+        <div id="graveyard-list" class="graveyard-list" role="list"></div>
       </div>
     </section>
 
@@ -155,7 +155,7 @@
     </div>
 
     <div class="save-bar">
-      <span id="save-status" class="save-status"></span>
+      <span id="save-status" class="save-status" role="status" aria-live="polite" aria-atomic="true"></span>
       <button id="btn-save" class="btn-primary" data-i18n="btnSave">Save settings</button>
     </div>
   </div>

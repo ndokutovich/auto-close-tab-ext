@@ -10,10 +10,10 @@
     <header class="header">
       <h1 class="title" data-i18n="popupTitle">Aging Tabs</h1>
       <div class="header-actions">
-        <button id="btn-pause" class="btn-icon" title="" aria-pressed="false">
+        <button id="btn-pause" class="btn-icon" data-i18n-title="pauseAging" data-i18n-aria-label="pauseAging" title="Pause aging" aria-pressed="false">
           <span class="pause-icon" aria-hidden="true">&#9208;</span>
         </button>
-        <button id="btn-options" class="btn-icon" title="Settings">&#9881;</button>
+        <button id="btn-options" class="btn-icon" data-i18n-title="optionsTitle" data-i18n-aria-label="optionsTitle" title="Settings">&#9881;</button>
       </div>
     </header>
 
@@ -23,20 +23,20 @@
     </div>
 
     <div class="search-bar">
-      <input type="text" id="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search closed tabs..." autocomplete="off">
-      <select id="sort-mode" class="sort-select">
+      <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchPlaceholder" placeholder="Search closed tabs..." autocomplete="off">
+      <select id="sort-mode" class="sort-select" data-i18n-aria-label="sortLabel">
         <option value="recent" data-i18n="sortRecent">Recent</option>
         <option value="domain" data-i18n="sortDomain">By domain</option>
         <option value="alpha" data-i18n="sortAlpha">A-Z</option>
       </select>
     </div>
 
-    <div id="graveyard-list" class="graveyard-list">
+    <div id="graveyard-list" class="graveyard-list" role="list">
       <div class="empty-state" data-i18n="noClosedTabs">No closed tabs yet</div>
     </div>
 
     <footer class="footer">
-      <span id="graveyard-count" class="count">0 tabs</span>
+      <span id="graveyard-count" class="count" role="status" aria-live="polite" aria-atomic="true">0 tabs</span>
       <button id="btn-clear" class="btn-text" data-i18n="clearAll">Clear all</button>
     </footer>
   </div>

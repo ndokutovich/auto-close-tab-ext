@@ -405,3 +405,16 @@ textarea:focus {
   flex: 1;
   min-width: 0;
 }
+
+/* Keeps the file input focusable and announced; `hidden` removed it from the tab order. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

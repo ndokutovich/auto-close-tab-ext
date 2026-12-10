@@ -5,6 +5,7 @@
   "popupTitle": { "message": "Aging Tabs" },
   "searchPlaceholder": { "message": "Search closed tabs..." },
   "sortRecent": { "message": "Recent" },
+  "sortLabel": { "message": "Sort closed tabs" },
   "sortDomain": { "message": "By domain" },
   "sortAlpha": { "message": "A-Z" },
   "noClosedTabs": { "message": "No closed tabs yet" },
