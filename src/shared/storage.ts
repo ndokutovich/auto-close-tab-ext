@@ -8,25 +8,39 @@ import { capGraveyard, normalizeStageThresholds } from './pure';
 export async function getSettings(): Promise<Settings> {
   try {
     const result = await browser.storage.local.get(STORAGE_KEYS.SETTINGS);
-    const stored = result[STORAGE_KEYS.SETTINGS] as Partial<Settings> | undefined;
-    return { ...DEFAULT_SETTINGS, ...stored };
+    return sanitizeSettings(result[STORAGE_KEYS.SETTINGS] as Partial<Settings> | undefined);
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
 }
 
-export async function saveSettings(partial: Partial<Settings>): Promise<Settings> {
-  const current = await getSettings();
-  const merged = { ...current, ...partial };
+/** NaN survives `??`, so finiteness is checked before the fallback. */
+function toFiniteNumber(value: unknown, fallback: number): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : fallback;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  }
+  return fallback;
+}
 
-  // Enforce bounds to prevent abuse via crafted messages
-  const timeoutMinutes = Math.max(MIN_TIMEOUT_MINUTES, Math.min(MAX_TIMEOUT_MINUTES, Number(merged.timeoutMinutes) || current.timeoutMinutes));
-  const updated: Settings = {
+function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, Math.round(toFiniteNumber(value, fallback))));
+}
+
+function sanitizeSettings(stored: Partial<Settings> | undefined, base: Settings = DEFAULT_SETTINGS): Settings {
+  const merged: Partial<Settings> = { ...base, ...stored };
+  const timeoutMinutes = Math.max(
+    MIN_TIMEOUT_MINUTES,
+    Math.min(MAX_TIMEOUT_MINUTES, toFiniteNumber(merged.timeoutMinutes, base.timeoutMinutes)),
+  );
+
+  return {
     ...merged,
     timeoutMinutes,
-    minTabCount: Math.max(0, Math.min(100, Number(merged.minTabCount) ?? current.minTabCount)),
-    graveyardMaxSize: Math.max(0, Math.min(10000, Number(merged.graveyardMaxSize) ?? current.graveyardMaxSize)),
-    graveyardRetentionDays: Math.max(0, Math.min(365, Number(merged.graveyardRetentionDays) || 0)),
+    minTabCount: clampInt(merged.minTabCount, base.minTabCount, 0, 100),
+    graveyardMaxSize: clampInt(merged.graveyardMaxSize, base.graveyardMaxSize, 0, 10_000),
+    graveyardRetentionDays: clampInt(merged.graveyardRetentionDays, base.graveyardRetentionDays, 0, 365),
     historySyncEnabled: !!merged.historySyncEnabled,
     faviconDimming: !!merged.faviconDimming,
     titlePrefix: !!merged.titlePrefix,
@@ -41,8 +55,13 @@ export async function saveSettings(partial: Partial<Settings>): Promise<Settings
     expireAction: merged.expireAction === 'discard' ? 'discard' : 'close',
     whitelistedDomains: Array.isArray(merged.whitelistedDomains)
       ? merged.whitelistedDomains.filter((d): d is string => typeof d === 'string').slice(0, 100)
-      : current.whitelistedDomains,
+      : base.whitelistedDomains,
   };
+}
+
+export async function saveSettings(partial: Partial<Settings>): Promise<Settings> {
+  const current = await getSettings();
+  const updated = sanitizeSettings(partial, current);
 
   await browser.storage.local.set({ [STORAGE_KEYS.SETTINGS]: updated });
   return updated;
@@ -208,11 +227,14 @@ export async function importData(jsonString: string): Promise<void> {
   if (Array.isArray(data[STORAGE_KEYS.GRAVEYARD])) {
     const valid = data[STORAGE_KEYS.GRAVEYARD].filter((e: unknown) =>
       typeof e === 'object' && e !== null &&
-      typeof (e as any).url === 'string' &&
+      typeof (e as any).url === 'string' && (e as any).url.length > 0 &&
       typeof (e as any).title === 'string' &&
-      typeof (e as any).closedAt === 'number'
+      // 1e400 in a JSON file parses to Infinity, which typeof reports as 'number'
+      typeof (e as any).closedAt === 'number' && Number.isFinite((e as any).closedAt)
     ).map((e: any) => ({
-      id: typeof e.id === 'string' ? e.id : `imported-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      id: typeof e.id === 'string' && e.id.length > 0 && e.id.length <= 128
+        ? e.id
+        : `imported-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       url: e.url,
       title: e.title,
       faviconUrl: typeof e.faviconUrl === 'string' ? e.faviconUrl : '',
