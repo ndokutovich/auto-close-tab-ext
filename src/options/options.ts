@@ -7,6 +7,7 @@ applyI18n();
 
 const timeoutInput = document.getElementById('timeout') as HTMLInputElement;
 const minTabsInput = document.getElementById('minTabs') as HTMLInputElement;
+const countPerWindowToggle = document.getElementById('countTabsPerWindow') as HTMLInputElement;
 const expireActionSelect = document.getElementById('expireAction') as HTMLSelectElement;
 const closeEmptyToggle = document.getElementById('closeEmptyTabs') as HTMLInputElement;
 const protectGroupsToggle = document.getElementById('protectGroupedTabs') as HTMLInputElement;
@@ -40,6 +41,7 @@ const saveStatusEl = document.getElementById('save-status')!;
 function applySettingsToForm(settings: Settings): void {
   timeoutInput.value = String(settings.timeoutMinutes);
   minTabsInput.value = String(settings.minTabCount);
+  countPerWindowToggle.checked = settings.countTabsPerWindow;
   expireActionSelect.value = settings.expireAction;
   closeEmptyToggle.checked = settings.closeEmptyTabs;
   protectGroupsToggle.checked = settings.protectGroupedTabs;
@@ -163,6 +165,7 @@ async function saveSettings(): Promise<void> {
   const settings: Partial<Settings> = {
     timeoutMinutes: Number(timeoutInput.value) || 30,
     minTabCount: Number(minTabsInput.value) ?? 3,
+    countTabsPerWindow: countPerWindowToggle.checked,
     expireAction: expireActionSelect.value as 'close' | 'discard',
     closeEmptyTabs: closeEmptyToggle.checked,
     protectGroupedTabs: protectGroupsToggle.checked,

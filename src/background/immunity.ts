@@ -6,6 +6,8 @@ export interface ImmunityContext {
   settings: Settings;
   activeTabId: number | undefined;
   totalTabCount: number;
+  /** Tabs per window id. Only consulted when countTabsPerWindow is on. */
+  tabCountByWindow?: Map<number, number>;
   lockedTabIds: Set<number>;
   visitedTabIds: Set<number>;
 }
@@ -19,13 +21,30 @@ export function buildImmunityContext(
   visitedTabIds: number[] = []
 ): ImmunityContext {
   const activeTab = tabs.find(t => t.active);
+  const tabCountByWindow = new Map<number, number>();
+  for (const tab of tabs) {
+    if (tab.windowId === undefined) continue;
+    tabCountByWindow.set(tab.windowId, (tabCountByWindow.get(tab.windowId) ?? 0) + 1);
+  }
   return {
     settings,
     activeTabId: activeTab?.id,
     totalTabCount: tabs.length,
+    tabCountByWindow,
     lockedTabIds: new Set(lockedTabIds),
     visitedTabIds: new Set(visitedTabIds),
   };
+}
+
+/**
+ * Which count the floor compares this tab against: its own window when the
+ * setting is on and the tab knows its window, otherwise every window together.
+ */
+function floorCountFor(tab: browser.Tabs.Tab, ctx: ImmunityContext): number {
+  if (!ctx.settings.countTabsPerWindow || tab.windowId === undefined) {
+    return ctx.totalTabCount;
+  }
+  return ctx.tabCountByWindow?.get(tab.windowId) ?? ctx.totalTabCount;
 }
 
 export function isImmune(
@@ -43,7 +62,7 @@ export function isImmune(
     return true;
   }
 
-  if (ctx.totalTabCount <= ctx.settings.minTabCount) return true;
+  if (floorCountFor(tab, ctx) <= ctx.settings.minTabCount) return true;
 
   // Tab groups protection (FF 138+ / Chrome)
   if (ctx.settings.protectGroupedTabs && (tab as any).groupId !== undefined && (tab as any).groupId !== -1) {

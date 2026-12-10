@@ -53,6 +53,7 @@ function sanitizeSettings(stored: Partial<Settings> | undefined, base: Settings 
     protectUnvisited: !!merged.protectUnvisited,
     reprotectRestoredTabs: !!merged.reprotectRestoredTabs,
     expireAction: merged.expireAction === 'discard' ? 'discard' : 'close',
+    countTabsPerWindow: !!merged.countTabsPerWindow,
     whitelistedDomains: Array.isArray(merged.whitelistedDomains)
       ? merged.whitelistedDomains.filter((d): d is string => typeof d === 'string').slice(0, 100)
       : base.whitelistedDomains,

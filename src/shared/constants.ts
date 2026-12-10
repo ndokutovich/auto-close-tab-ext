@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   graveyardRetentionDays: 0,
   historySyncEnabled: false,
   minTabCount: 3,
+  countTabsPerWindow: false,
   whitelistedDomains: [],
 };
 

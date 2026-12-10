@@ -26,6 +26,10 @@ export interface Settings {
   graveyardRetentionDays: number;
   historySyncEnabled: boolean;
   minTabCount: number;
+  // Apply minTabCount to each window on its own instead of to the total count.
+  // With two windows of two tabs and a floor of three, the global count is four
+  // and the floor never fires; per-window keeps each window above the floor.
+  countTabsPerWindow: boolean;
   whitelistedDomains: string[];
 }
 
@@ -81,6 +85,7 @@ export type UiToBgMsg =
   | { type: 'GET_TAB_STATES' }
   | { type: 'LOCK_TAB'; tabId: number }
   | { type: 'UNLOCK_TAB'; tabId: number }
+  | { type: 'STASH_TAB'; tabId: number }
   | { type: 'GET_LOCKED_TABS' }
   | { type: 'GET_VISITED_TABS' }
   | { type: 'GET_PAUSE_STATE' }

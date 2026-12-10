@@ -25,6 +25,8 @@
   "labelTimeout": { "message": "Close tabs inactive for" },
   "unitMinutes": { "message": "minutes" },
   "labelMinTabs": { "message": "Keep at least" },
+  "labelCountPerWindow": { "message": "Count tabs per window" },
+  "hintCountPerWindow": { "message": "The minimum above applies inside each window, not across all windows at once" },
   "unitTabsOpen": { "message": "tabs open" },
   "labelExpireAction": { "message": "When tab expires" },
   "expireClose": { "message": "Close tab (save to graveyard)" },
@@ -70,6 +72,7 @@
   "menuLockTab": { "message": "Lock tab (prevent auto-close)" },
   "menuUnlockTab": { "message": "Unlock tab (allow auto-close)" },
   "cmdLockTab": { "message": "Lock/unlock current tab (prevent auto-close)" },
+  "cmdStashTab": { "message": "Stash current tab" },
 
   "notifTabClosed": { "message": "Tab closed" },
 
