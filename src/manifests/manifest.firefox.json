@@ -41,6 +41,10 @@
     "lock-current-tab": {
       "suggested_key": { "default": "Alt+L" },
       "description": "__MSG_cmdLockTab__"
+    },
+    "stash-current-tab": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "__MSG_cmdStashTab__"
     }
   },
   "browser_specific_settings": {

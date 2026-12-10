@@ -358,6 +358,34 @@ function showCloseNotification(tab: browser.Tabs.Tab, entryId: string): void {
   }, 8000);
 }
 
+/**
+ * Close a tab into the graveyard on demand — the same path as an expiry, so
+ * restore, retention and the close notification behave identically. Refuses
+ * non-http(s) URLs and URLs already in the graveyard, so a double press cannot
+ * stack duplicate entries.
+ */
+export async function stashTab(tabId: number): Promise<{ ok: boolean; error?: string }> {
+  const tab = await browser.tabs.get(tabId).catch(() => null);
+  if (!tab || tab.id === undefined || !tab.url) return { ok: false, error: 'no-tab' };
+
+  let protocol = '';
+  try {
+    protocol = new URL(tab.url).protocol;
+  } catch {
+    return { ok: false, error: 'unsupported' };
+  }
+  if (protocol !== 'http:' && protocol !== 'https:') return { ok: false, error: 'unsupported' };
+
+  const graveyard = await getGraveyard();
+  if (graveyard.some(entry => entry.url === tab.url)) return { ok: false, error: 'duplicate' };
+
+  const settings = await getSettings();
+  const entry = await buryTab(tab, settings.graveyardMaxSize);
+  await browser.tabs.remove(tab.id);
+  showCloseNotification(tab, entry.id);
+  return { ok: true };
+}
+
 export function setupNotificationListener(): void {
   try {
     if (!browser.notifications?.onClicked) return;

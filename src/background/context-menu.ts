@@ -1,8 +1,10 @@
 import browser from 'webextension-polyfill';
 import { isTabLocked, lockTab, unlockTab } from '../shared/storage';
 import { msg } from '../shared/i18n';
+import { stashTab } from './timer-manager';
 
 const MENU_ID = 'aging-tabs-lock-toggle';
+const STASH_MENU_ID = 'aging-tabs-stash';
 
 // Per-tab serialization of lock/unlock ops to avoid check-then-act races
 // when users rapid-click the menu item or press the hotkey quickly.
@@ -44,8 +46,12 @@ export function setupContextMenuListeners(): void {
     }
 
     browser.contextMenus.onClicked.addListener(async (info, tab) => {
-      if (info.menuItemId !== MENU_ID || !tab?.id) return;
-      await toggleLockForTab(tab.id);
+      if (!tab?.id) return;
+      if (info.menuItemId === MENU_ID) {
+        await toggleLockForTab(tab.id);
+      } else if (info.menuItemId === STASH_MENU_ID) {
+        await stashTab(tab.id);
+      }
     });
   } catch {
     // contextMenus may not be available
@@ -62,6 +68,11 @@ export function createContextMenuItems(): void {
       browser.contextMenus.create({
         id: MENU_ID,
         title: msg('cmdLockTab'),
+        contexts: ['tab'],
+      });
+      browser.contextMenus.create({
+        id: STASH_MENU_ID,
+        title: msg('cmdStashTab'),
         contexts: ['tab'],
       });
     }).catch(() => {});

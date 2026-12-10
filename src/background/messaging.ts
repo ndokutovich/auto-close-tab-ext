@@ -3,7 +3,7 @@ import type { ExtensionMessage } from '../shared/types';
 import { getSettings, saveSettings, getGraveyard, getLockedTabs, lockTab, unlockTab, exportAllData, importData } from '../shared/storage';
 import { restoreTab, removeEntry, clearAll } from './graveyard';
 import { getAllTrackedTabIds, getLastAccessed, getStage, ensureReady, isPaused, setPause, getVisitedTabIds } from './tab-tracker';
-import { refreshVisualsForAllTabs, currentAgingMessageFor } from './timer-manager';
+import { refreshVisualsForAllTabs, currentAgingMessageFor, stashTab } from './timer-manager';
 import { syncBadge } from './graveyard';
 
 function isExtensionSender(sender: browser.Runtime.MessageSender): boolean {
@@ -221,6 +221,10 @@ export function setupMessageListener(): void {
         case 'UNLOCK_TAB':
           if (!isExtensionSender(sender)) return Promise.resolve({ ok: false });
           return unlockTab(msg.tabId).then(() => ({ ok: true }));
+
+        case 'STASH_TAB':
+          if (!isExtensionSender(sender)) return Promise.resolve({ ok: false });
+          return stashTab(msg.tabId);
 
         case 'GET_LOCKED_TABS':
           return getLockedTabs();

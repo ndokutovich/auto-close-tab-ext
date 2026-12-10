@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill';
 import { ensureReady, setupTabListeners, resetTimersForNewSession, markSessionLive } from './tab-tracker';
-import { startTimer, onAlarmFired, setupNotificationListener } from './timer-manager';
+import { startTimer, onAlarmFired, setupNotificationListener, stashTab } from './timer-manager';
 import { setupMessageListener } from './messaging';
 import { setupContextMenuListeners, createContextMenuItems, toggleLockForTab } from './context-menu';
 import { syncBadge } from './graveyard';
@@ -60,6 +60,11 @@ function setupKeyboardShortcuts(): void {
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       if (tab?.id) {
         await toggleLockForTab(tab.id);
+      }
+    } else if (command === 'stash-current-tab') {
+      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id) {
+        await stashTab(tab.id);
       }
     }
   });

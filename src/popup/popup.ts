@@ -13,6 +13,7 @@ const countEl = document.getElementById('graveyard-count')!;
 const btnClear = document.getElementById('btn-clear')!;
 const btnOptions = document.getElementById('btn-options')!;
 const btnPause = document.getElementById('btn-pause') as HTMLButtonElement;
+const btnStash = document.getElementById('btn-stash') as HTMLButtonElement;
 const pauseBanner = document.getElementById('pause-banner')!;
 
 let allEntries: GraveyardEntry[] = [];
@@ -141,6 +142,22 @@ btnPause.addEventListener('click', async () => {
   } catch {
     // Revert on error
     applyPauseState(currentlyPaused);
+  }
+});
+
+btnStash.addEventListener('click', async () => {
+  // The popup is an extension page, so the active tab of the current window is
+  // the browser tab behind it, not the popup itself.
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id === undefined) return;
+
+  try {
+    const res = await browser.runtime.sendMessage({ type: 'STASH_TAB', tabId: tab.id }) as { ok?: boolean } | undefined;
+    // A stashed tab is closed by the background; closing the popup avoids
+    // leaving it floating over a tab that no longer exists.
+    if (res?.ok) window.close();
+  } catch {
+    // Leave the popup open so the user can retry
   }
 });
 
