@@ -1,0 +1,123 @@
+name: Release Safari
+
+# Archives the Safari container app on a macOS runner and uploads it to App
+# Store Connect. Everything up to and including the build upload is automatic;
+# creating the version and submitting it for review stays a human step until the
+# first run proves the signing path works.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and upload, e.g. v1.6.0'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    env:
+      TAG_NAME: ${{ inputs.tag || github.ref_name }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      RUNNER_TEMP_DIR: ${{ github.workspace }}/.safari-build
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      # Only the tag name reaches later steps, and only after this check.
+      - name: Validate tag
+        run: |
+          if ! printf '%s' "$TAG_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Unexpected tag name: $TAG_NAME"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - run: npm ci
+
+      # The Xcode project references ../../../dist/safari, so the extension must
+      # be built before archiving or the bundle ships whatever is already there.
+      - run: npm run build:safari
+
+      - name: Verify the build matches the tag
+        run: |
+          VERSION=$(node -p "require('./dist/safari/manifest.json').version")
+          if [ "v$VERSION" != "$TAG_NAME" ]; then
+            echo "::error::dist/safari/manifest.json is $VERSION but the tag is $TAG_NAME"
+            exit 1
+          fi
+
+      - name: Import distribution certificate
+        env:
+          CERT_P12: ${{ secrets.APPLE_DISTRIBUTION_P12 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_PASSWORD }}
+        run: |
+          mkdir -p "$RUNNER_TEMP_DIR"
+          KEYCHAIN="$RUNNER_TEMP_DIR/build.keychain-db"
+          security create-keychain -p "" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "" "$KEYCHAIN"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP_DIR/cert.p12"
+          security import "$RUNNER_TEMP_DIR/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" "$KEYCHAIN"
+
+      # altool and xcodebuild both look for the key at this path.
+      - name: Install App Store Connect API key
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "${{ secrets.ASC_KEY_P8 }}" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+
+      # -target rather than -scheme: the project ships no shared schemes, and
+      # inventing one for CI is a manual Xcode step this workflow avoids.
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -project "safari-ext/Aging tabs/Aging tabs.xcodeproj" \
+            -target "Aging tabs (macOS)" \
+            -configuration Release \
+            -archivePath "$RUNNER_TEMP_DIR/AgingTabs.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Export
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP_DIR/AgingTabs.xcarchive" \
+            -exportOptionsPlist "safari-ext/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP_DIR/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Upload to App Store Connect
+        run: |
+          PKG=$(ls "$RUNNER_TEMP_DIR"/export/*.pkg | head -n 1)
+          echo "Uploading $PKG"
+          xcrun altool --upload-app --file "$PKG" --type macos \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Upload archive for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-archive
+          path: ${{ env.RUNNER_TEMP_DIR }}/AgingTabs.xcarchive
+          if-no-files-found: ignore
